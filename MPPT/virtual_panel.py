@@ -19,7 +19,8 @@ class VirtualPVPanel:
 
         # Cell parameters
         self.I_ph_ref = 20.0
-        self.I_0 = 10e-10
+        self.I_0_ref = 10e-9
+        self.Eg = 1.12  # Silicon bandgap in eV
         self.n = 1.3
         self.Rs_cell = 0.02
         self.Rsh_cell = 100.0
@@ -56,7 +57,9 @@ class VirtualPVPanel:
         if exponent > 700:
             return -np.inf
 
-        diode_current = self.I_0 * np.expm1(exponent)
+        I_0 = self._saturation_current()
+
+        diode_current = I_0 * np.expm1(exponent)
         shunt_current = (
             voltage + current * self.Rs
         ) / self.Rsh
@@ -114,6 +117,17 @@ class VirtualPVPanel:
         idx = np.argmax(P)
 
         return V[idx], I[idx], P[idx]
+    def _saturation_current(self):
+
+        T = self.temperature + 273.15
+        T_ref = self.temp_ref + 273.15
+
+        exponent = (
+        Q * self.Eg / (self.n * K)
+        * (1 / T_ref - 1 / T)
+        )
+
+        return self.I_0_ref * (T / T_ref)**3 * np.exp(exponent)
 
 
 if __name__ == "__main__":
